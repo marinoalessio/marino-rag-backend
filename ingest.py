@@ -2,12 +2,12 @@ import os
 from llama_index.core import VectorStoreIndex, Settings, StorageContext
 from llama_index.core.node_parser import SentenceSplitter
 from llama_index.vector_stores.qdrant import QdrantVectorStore
-from llama_index.embeddings.huggingface import HuggingFaceEmbedding
+from rag import build_embed_model, EMBED_DIM
 from qdrant_client import QdrantClient
 from qdrant_client.models import Distance, VectorParams
 from llama_index.core import SimpleDirectoryReader
 
-Settings.embed_model = HuggingFaceEmbedding(model_name="BAAI/bge-base-en-v1.5")
+Settings.embed_model = build_embed_model()
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 docs_path = os.path.join(BASE_DIR, "../documents")
@@ -22,7 +22,7 @@ if client.collection_exists("career"):
 
 client.create_collection(
     collection_name="career",
-    vectors_config=VectorParams(size=768, distance=Distance.COSINE)
+    vectors_config=VectorParams(size=EMBED_DIM, distance=Distance.COSINE)
 )
 print("Collection created")
 
