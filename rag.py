@@ -3,30 +3,12 @@ from datetime import date
 from typing import Any, Dict, List
 from dotenv import load_dotenv
 from llama_index.core import VectorStoreIndex, Settings, PromptTemplate
-from llama_index.core.embeddings import BaseEmbedding
+from llama_index.embeddings.huggingface import HuggingFaceEmbedding
 from llama_index.vector_stores.qdrant import QdrantVectorStore
 from llama_index.llms.groq import Groq
 from qdrant_client import QdrantClient
-from huggingface_hub import InferenceClient
 
 load_dotenv()
-
-class LightHFEmbedding(BaseEmbedding):
-    def __init__(self, model_name: str, token: str, **kwargs: Any):
-        super().__init__(**kwargs)
-        self._client = InferenceClient(model=model_name, token=token)
-
-    def _get_query_embedding(self, query: str) -> List[float]:
-        return self._client.feature_extraction(query).flatten().tolist()
-
-    def _get_text_embedding(self, text: str) -> List[float]:
-        return self._client.feature_extraction(text).flatten().tolist()
-
-    def _get_text_embeddings(self, texts: List[str]) -> List[List[float]]:
-        return [self._get_text_embedding(t) for t in texts]
-
-    async def _aget_query_embedding(self, query: str) -> List[float]:
-        return self._get_query_embedding(query)
 
 def build_prompt() -> PromptTemplate:
     today = date.today().strftime("%B %d, %Y")
@@ -48,10 +30,7 @@ _query_engine = None
 def get_query_engine():
     global _query_engine
     if _query_engine is None:
-        Settings.embed_model = LightHFEmbedding(
-            model_name="BAAI/bge-base-en-v1.5",
-            token=os.getenv("HF_TOKEN")
-        )
+        Settings.embed_model = HuggingFaceEmbedding(model_name="BAAI/bge-base-en-v1.5")
         
         Settings.llm = Groq(
             model="qwen/qwen3.8-27b",
