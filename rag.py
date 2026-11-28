@@ -3,12 +3,23 @@ from datetime import date
 from typing import Any, Dict, List
 from dotenv import load_dotenv
 from llama_index.core import VectorStoreIndex, Settings, PromptTemplate
-from llama_index.embeddings.huggingface import HuggingFaceEmbedding
+from google.genai.types import EmbedContentConfig
+from llama_index.embeddings.google_genai import GoogleGenAIEmbedding
 from llama_index.vector_stores.qdrant import QdrantVectorStore
 from llama_index.llms.groq import Groq
 from qdrant_client import QdrantClient
 
 load_dotenv()
+
+EMBED_MODEL = "gemini-embedding-001"
+EMBED_DIM = 768  # must match the Qdrant collection vector size
+
+def build_embed_model() -> GoogleGenAIEmbedding:
+    return GoogleGenAIEmbedding(
+        model_name=EMBED_MODEL,
+        api_key=os.getenv("GOOGLE_API_KEY"),
+        embedding_config=EmbedContentConfig(output_dimensionality=EMBED_DIM),
+    )
 
 def build_prompt() -> PromptTemplate:
     today = date.today().strftime("%B %d, %Y")
@@ -30,7 +41,7 @@ _query_engine = None
 def get_query_engine():
     global _query_engine
     if _query_engine is None:
-        Settings.embed_model = HuggingFaceEmbedding(model_name="BAAI/bge-base-en-v1.5")
+        Settings.embed_model = build_embed_model()
         
         Settings.llm = Groq(
             model="qwen/qwen3.8-27b",
